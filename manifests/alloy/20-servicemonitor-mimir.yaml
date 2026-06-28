@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: mimir-metrics
+  namespace: monitoring
+  labels:
+    app: mimir-monolithic
+    component: metrics
+spec:
+  # Select Mimir service by labels
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mimir-monolithic
+  
+  # Endpoints to scrape
+  endpoints:
+  - port: http-metrics
+    interval: 30s
+    path: /metrics
