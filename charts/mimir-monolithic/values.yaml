@@ -1,0 +1,169 @@
+# -- Number of StatefulSet replicas (horizontal scale).
+# Each replica runs all Mimir components in a single process using -target=all.
+# replicaCount: 1
+
+global:
+  clusterDomain: cluster.local
+
+image:
+  repository: grafana/mimir
+  tag: "3.1.2"
+  pullPolicy: IfNotPresent
+
+# -- Mimir configuration.
+#   config: Helm-templated string used as base config (supports {{ .Release.Namespace }} etc.)
+#   structuredConfig: static YAML dict merged on top (takes precedence)
+mimir:
+  config: |
+    activity_tracker:
+      filepath: /data/metrics-activity.log
+    alertmanager:
+      data_dir: /data/alertmanager
+      enable_api: true
+    alertmanager_storage:
+      backend: s3
+      s3:
+        bucket_name: mimir-alertmanager
+    blocks_storage:
+      backend: s3
+      bucket_store:
+        sync_dir: /data/tsdb-sync
+      s3:
+        bucket_name: mimir-blocks
+        endpoint: minio.{{ .Release.Namespace }}.svc.{{ .Values.global.clusterDomain }}:9000
+        insecure: true
+      tsdb:
+        dir: /data/tsdb
+    compactor:
+      data_dir: /data/compactor
+      sharding_ring:
+        kvstore:
+          store: memberlist
+    distributor:
+      pool:
+        health_check_ingesters: true
+      ring:
+        kvstore:
+          store: memberlist
+      ha_tracker:
+        enable_ha_tracker: true
+        kvstore:
+          store: memberlist
+    frontend:
+      scheduler_address: '{{ include "mimir-monolithic.fullname" . }}-headless.{{ .Release.Namespace }}.svc.{{ .Values.global.clusterDomain }}:9095'
+    frontend_worker:
+      scheduler_address: '{{ include "mimir-monolithic.fullname" . }}-headless.{{ .Release.Namespace }}.svc.{{ .Values.global.clusterDomain }}:9095'
+      grpc_client_config:
+        max_recv_msg_size: 104857600
+        max_send_msg_size: 104857600
+    ingester:
+      ring:
+        final_sleep: 0s
+        heartbeat_timeout: 15s
+        heartbeat_period: 5s
+        kvstore:
+          store: memberlist
+        num_tokens: 512
+        replication_factor: 1
+        unregister_on_shutdown: true
+    limits:
+      accept_ha_samples: true
+      out_of_order_time_window: 30m
+      max_global_series_per_user: 800000
+      max_global_series_per_metric: 90000
+      ingestion_rate: 50000
+      ingestion_burst_size: 1000000
+    ingester_client:
+      grpc_client_config:
+        max_recv_msg_size: 104857600
+        max_send_msg_size: 104857600
+    memberlist:
+      abort_if_cluster_join_fails: false
+      compression_enabled: false
+      join_members:
+        - 'dns+{{ include "mimir-monolithic.fullname" . }}-headless.{{ .Release.Namespace }}.svc.{{ .Values.global.clusterDomain }}:7946'
+    querier:
+      max_concurrent: 16
+    query_scheduler:
+      max_outstanding_requests_per_tenant: 800
+    ruler:
+      rule_path: /data/ruler
+      enable_api: true
+      ring:
+        heartbeat_period: 5s
+        heartbeat_timeout: 60s
+        kvstore:
+          store: memberlist
+    ruler_storage:
+      backend: s3
+      s3:
+        bucket_name: mimir-ruler
+        endpoint: minio.{{ .Release.Namespace }}.svc.{{ .Values.global.clusterDomain }}:9000
+        insecure: true
+    runtime_config:
+      file: /etc/mimir/runtime.yaml
+    server:
+      http_listen_port: 8080
+      grpc_listen_port: 9095
+      log_level: info
+    store_gateway:
+      sharding_ring:
+        kvstore:
+          store: memberlist
+        replication_factor: 1
+    usage_stats:
+      enabled: false
+
+  structuredConfig: {}
+
+  runtimeConfig: "{}"
+
+# -- S3 / MinIO settings (endpoint used for env vars; credentials come from minio secret).
+minio:
+  endpoint: "minio.mimir.svc.cluster.local:9000"
+  region: us-east-1
+  # -- Secret containing MinIO credentials.
+  # Keys: rootUser, rootPassword (official minio chart).
+  existingSecret:
+    name: "minio"
+    accessKeyKey: "rootUser"
+    secretKeyKey: "rootPassword"
+
+service:
+  type: ClusterIP
+  ports:
+    http: 8080
+    grpc: 9095
+
+persistence:
+  enabled: true
+  size: 10Gi
+  storageClass: ""
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 1Gi
+  limits:
+    cpu: 2
+    memory: 4Gi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+extraArgs: []
+
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 90
+  targetMemoryUtilizationPercentage: 80
+
+serviceAccount:
+  create: true
+  name: ""
+
+nameOverride: ""
+fullnameOverride: ""
