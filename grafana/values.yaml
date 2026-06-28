@@ -1,0 +1,27 @@
+adminPassword: admin
+service:
+  type: ClusterIP
+persistence:
+  enabled: true
+  size: 5Gi
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Mimir
+        type: prometheus
+        url: http://mimir-monolithic.monitoring.svc.cluster.local:8080/prometheus
+        access: proxy
+        isDefault: true
+        editable: true
+        jsonData:
+          httpHeaderName1: X-Scope-OrgID
+        secureJsonData:
+          httpHeaderValue1: anonymous
+grafana.ini:
+  auth:
+    disable_login_form: false
+  auth.anonymous:
+    enabled: false
+  server:
+    root_url: http://localhost:3000

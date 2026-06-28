@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "mimir-monolithic.fullname" . }}
+  labels:
+    {{- include "mimir-monolithic.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - name: http-metrics
+      port: {{ .Values.service.ports.http }}
+      targetPort: http-metrics
+      protocol: TCP
+    - name: grpc
+      port: {{ .Values.service.ports.grpc }}
+      targetPort: grpc
+      protocol: TCP
+  selector:
+    {{- include "mimir-monolithic.selectorLabels" . | nindent 4 }}

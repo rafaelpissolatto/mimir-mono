@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "mimir-monolithic.fullname" . }}-config
+  labels:
+    {{- include "mimir-monolithic.labels" . | nindent 4 }}
+data:
+  mimir.yaml: |
+    {{- include "mimir-monolithic.config" . | nindent 4 }}
+  runtime.yaml: |
+    {{- .Values.mimir.runtimeConfig | default "{}" | nindent 4 }}
