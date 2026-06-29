@@ -1,13 +1,12 @@
 # -- Number of StatefulSet replicas (horizontal scale).
 # Each replica runs all Mimir components in a single process using -target=all.
-replicaCount: 3
+# replicaCount: 1
 
 global:
   clusterDomain: cluster.local
 
 image:
   repository: grafana/mimir
-  # tag: "2.14.0"
   tag: "3.1.2"
   pullPolicy: IfNotPresent
 
@@ -46,6 +45,10 @@ mimir:
       ring:
         kvstore:
           store: memberlist
+      ha_tracker:
+        enable_ha_tracker: true
+        kvstore:
+          store: memberlist
     frontend:
       scheduler_address: '{{ include "mimir-monolithic.fullname" . }}-headless.{{ .Release.Namespace }}.svc.{{ .Values.global.clusterDomain }}:9095'
     frontend_worker:
@@ -63,6 +66,13 @@ mimir:
         num_tokens: 512
         replication_factor: 1
         unregister_on_shutdown: true
+    limits:
+      accept_ha_samples: true
+      out_of_order_time_window: 30m
+      max_global_series_per_user: 800000
+      max_global_series_per_metric: 90000
+      ingestion_rate: 50000
+      ingestion_burst_size: 1000000
     ingester_client:
       grpc_client_config:
         max_recv_msg_size: 104857600
@@ -146,9 +156,9 @@ extraArgs: []
 
 autoscaling:
   enabled: true
-  minReplicas: 3
+  minReplicas: 1
   maxReplicas: 5
-  targetCPUUtilizationPercentage: 80
+  targetCPUUtilizationPercentage: 90
   targetMemoryUtilizationPercentage: 80
 
 serviceAccount:

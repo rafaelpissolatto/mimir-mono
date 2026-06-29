@@ -1,3 +1,6 @@
+# Upstream chart extracted for reference (use packaged tgz instead)
+kube-prometheus-stack/
+
 # Research & planning (keep local only)
 docs/plans/
 ALLOY_INTEGRATION_RESEARCH.txt

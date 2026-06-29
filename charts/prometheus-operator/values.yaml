@@ -39,18 +39,34 @@ kubePrometheusStack:
   grafana:
     enabled: false
   
-  # Disable node exporter
+  # Enable node exporter (DaemonSet + Service + ServiceMonitor)
   nodeExporter:
-    enabled: false
-  
-  # Disable kube-state-metrics
+    enabled: true
+
+  # Enable kube-state-metrics (Deployment + Service + ServiceMonitor)
   kubeStateMetrics:
-    enabled: false
-  
+    enabled: true
+
   # Disable CoreDNS scraping
   coreDns:
     enabled: false
-  
-  # Disable kubelet scraping
+
+  # Enable kubelet scraping (ServiceMonitor for kubelet/cAdvisor/probes)
   kubelet:
-    enabled: false
+    enabled: true
+    serviceMonitor:
+      enabled: true
+      interval: 30s
+
+  # Resource limits and scrape interval for node-exporter subchart
+  prometheus-node-exporter:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 30Mi
+      limits:
+        cpu: 200m
+        memory: 50Mi
+    prometheus:
+      monitor:
+        interval: 30s

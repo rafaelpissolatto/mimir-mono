@@ -3,7 +3,7 @@ NAMESPACE   ?= monitoring
 
 .PHONY: cluster minio minio-manifest minio-helm chart grafana setup clean test logs port-grafana port-mimir all \
         deploy-prom-operator deploy-alloy-operator deploy-alloy validate-alloy logs-alloy logs-prom-operator \
-        metrics-server
+        deploy-kubelet-service metrics-server
 
 all: setup
 
@@ -70,8 +70,13 @@ deploy-alloy:
 	kubectl apply -f manifests/alloy/
 	kubectl wait --for=condition=ready pod -l app.kubernetes.io/name=alloy -n $(NAMESPACE) --timeout=300s
 
+# --- Kubelet Service (for Alloy to scrape via ServiceMonitor) ---
+deploy-kubelet-service:
+	kubectl apply -f manifests/kubelet/
+	./scripts/update-kubelet-endpoints.sh
+
 # --- Monitoring Setup ---
-setup-monitoring: deploy-prom-operator deploy-alloy-operator deploy-alloy
+setup-monitoring: deploy-prom-operator deploy-alloy-operator deploy-alloy deploy-kubelet-service
 	@echo "Monitoring stack deployed successfully"
 
 # --- Full setup ---

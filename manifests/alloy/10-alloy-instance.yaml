@@ -58,6 +58,10 @@ spec:
 
         // Remote write to Mimir
         prometheus.remote_write "default" {
+          external_labels = {
+            cluster     = "mimir-mono",
+            __replica__ = env("HOSTNAME"),
+          }
           endpoint {
             url = "http://mimir-monolithic.monitoring.svc.cluster.local:8080/api/v1/push"
             headers = {
