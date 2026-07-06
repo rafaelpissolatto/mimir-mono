@@ -9,7 +9,11 @@ all: setup
 
 # --- Cluster ---
 cluster:
-	kind create cluster --name $(CLUSTER_NAME) --config kind/kind-config.yaml
+	@if kind get clusters 2>/dev/null | grep -q "^$(CLUSTER_NAME)$$"; then \
+		echo "Cluster '$(CLUSTER_NAME)' already exists, skipping creation."; \
+	else \
+		kind create cluster --name $(CLUSTER_NAME) --config kind/kind-config.yaml; \
+	fi
 
 # --- Metrics Server ---
 metrics-server:
@@ -52,6 +56,17 @@ deploy-prom-operator:
 	helm repo add prometheus-community https://prometheus-community.github.io/helm-charts --force-update || true
 	helm repo update
 	helm dependency update ./charts/prometheus-operator
+	# Extract and install CRDs first (required before templates using them can be applied)
+	rm -rf /tmp/kube-prometheus-stack-crds
+	mkdir -p /tmp/kube-prometheus-stack-crds
+	tar xzf charts/prometheus-operator/charts/kube-prometheus-stack-*.tgz \
+		-C /tmp/kube-prometheus-stack-crds \
+		--strip-components=4 \
+		--wildcards \
+		'kube-prometheus-stack/charts/crds/crds/crd-*.yaml'
+	kubectl apply --server-side -f /tmp/kube-prometheus-stack-crds/ 2>&1 || true
+	sleep 5
+	rm -rf /tmp/kube-prometheus-stack-crds
 	helm upgrade --install prometheus-operator ./charts/prometheus-operator \
 		--namespace $(NAMESPACE) --create-namespace \
 		--wait
@@ -67,6 +82,7 @@ deploy-alloy-operator:
 
 # --- Alloy Instances ---
 deploy-alloy:
+	kubectl wait --for=condition=available deployment/alloy-operator -n $(NAMESPACE) --timeout=120s
 	kubectl apply -f manifests/alloy/
 	kubectl wait --for=condition=ready pod -l app.kubernetes.io/name=alloy -n $(NAMESPACE) --timeout=300s
 
