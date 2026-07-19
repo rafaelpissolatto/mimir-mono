@@ -1,0 +1,76 @@
+# Two-namespace client/server pair so the Traffic view has a cross-namespace
+# flow to render, and so namespace filtering has something to filter.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo-backend
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo-frontend
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: demo-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.31-alpine
+          ports:
+            - containerPort: 80
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: demo-backend
+spec:
+  selector:
+    app: backend
+  ports:
+    - port: 80
+      targetPort: 80
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: demo-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: curl
+          image: curlimages/curl:8.21.0
+          command: [sh, -c]
+          args:
+            - |
+              while true; do
+                curl -s -o /dev/null http://backend.demo-backend.svc.cluster.local/
+                curl -s -o /dev/null http://backend.demo-backend.svc.cluster.local/api/orders
+                curl -s -o /dev/null http://backend.demo-backend.svc.cluster.local/missing
+                sleep 1
+              done
