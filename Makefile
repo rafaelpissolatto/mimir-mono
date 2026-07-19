@@ -3,7 +3,7 @@ NAMESPACE   ?= monitoring
 
 .PHONY: cluster minio minio-manifest minio-helm chart grafana setup clean test logs port-grafana port-mimir all \
         deploy-prom-operator deploy-alloy-operator deploy-alloy validate-alloy logs-alloy logs-prom-operator \
-        deploy-kubelet-service metrics-server
+        deploy-kubelet-service metrics-server deploy-beyla clean-beyla
 
 all: setup
 
@@ -90,6 +90,17 @@ deploy-alloy:
 deploy-kubelet-service:
 	kubectl apply -f manifests/kubelet/
 	./scripts/update-kubelet-endpoints.sh
+
+# --- Beyla (eBPF traffic source) ---
+# Not part of `setup`: Beyla runs privileged with hostPID/hostNetwork and is
+# only needed when exercising traffic tooling against this cluster. Scraped by
+# the existing self-monitor Alloy via ServiceMonitor, so it lands in Mimir.
+deploy-beyla:
+	kubectl apply -f manifests/beyla/
+	kubectl rollout status ds/beyla -n $(NAMESPACE) --timeout=180s
+
+clean-beyla:
+	kubectl delete -f manifests/beyla/ --ignore-not-found
 
 # --- Monitoring Setup ---
 setup-monitoring: deploy-prom-operator deploy-alloy-operator deploy-alloy deploy-kubelet-service
