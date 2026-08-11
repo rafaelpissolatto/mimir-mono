@@ -22,14 +22,14 @@ echo "=== Creating namespace: ${NAMESPACE} ==="
 kubectl create namespace "$NAMESPACE" 2>/dev/null || true
 
 echo "=== Installing Prometheus Operator ==="
-helm dependency update ./charts/prometheus-operator
+helm dependency build ./charts/prometheus-operator
 helm upgrade --install prometheus-operator ./charts/prometheus-operator \
   --namespace "$NAMESPACE" \
   --wait
 echo "  Prometheus Operator ready."
 
 echo "=== Installing Alloy Operator ==="
-helm dependency update ./charts/alloy-operator
+helm dependency build ./charts/alloy-operator
 helm upgrade --install alloy-operator ./charts/alloy-operator \
   --namespace "$NAMESPACE" \
   --wait
