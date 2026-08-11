@@ -55,7 +55,7 @@ grafana:
 deploy-prom-operator:
 	helm repo add prometheus-community https://prometheus-community.github.io/helm-charts --force-update || true
 	helm repo update
-	helm dependency update ./charts/prometheus-operator
+	helm dependency build ./charts/prometheus-operator
 	# Extract and install CRDs first (required before templates using them can be applied)
 	rm -rf /tmp/kube-prometheus-stack-crds
 	mkdir -p /tmp/kube-prometheus-stack-crds
@@ -75,7 +75,7 @@ deploy-prom-operator:
 deploy-alloy-operator:
 	helm repo add grafana https://grafana.github.io/helm-charts --force-update || true
 	helm repo update
-	helm dependency update ./charts/alloy-operator
+	helm dependency build ./charts/alloy-operator
 	helm upgrade --install alloy-operator ./charts/alloy-operator \
 		--namespace $(NAMESPACE) --create-namespace \
 		--wait
