@@ -7,7 +7,7 @@ global:
 
 image:
   repository: grafana/mimir
-  tag: "3.1.2"
+  tag: "3.1.4"
   pullPolicy: IfNotPresent
 
 # -- Mimir configuration.

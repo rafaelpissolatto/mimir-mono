@@ -3,7 +3,7 @@ name: mimir-monolithic
 description: Grafana Mimir in monolithic deployment mode as a StatefulSet with horizontal scaling
 type: application
 version: 0.1.0
-appVersion: "2.14.0"
+appVersion: "3.1.4"
 kubeVersion: "^1.22.0-0"
 home: https://grafana.com/oss/mimir/
 sources:
