@@ -11,10 +11,10 @@ data:
       kubernetes:
         enable: true
         cluster_name: mimir-mono
-      # The default network attribute set omits dst.port and transport, which
-      # the flow queries group by. Selected explicitly rather than with "*",
-      # which would also pull in src.port/client.port — one series per ephemeral
-      # port is a cardinality bomb.
+      # dst.port removed: UDP flows (DNS, etc.) use ephemeral ports, so one series
+      # per port exceeded Mimir's per-metric series limit. Flows are now aggregated
+      # per (src owner, dst owner, transport). Old config backed up in
+      # beyla-config.old.yml.
       select:
         beyla_network_flow_bytes:
           include:
@@ -24,7 +24,6 @@ data:
             - k8s.dst.owner.name
             - k8s.dst.namespace
             - k8s.dst.owner.type
-            - dst.port
             - transport
 
     # Application instrumentation is scoped to the demo workloads. Matching
