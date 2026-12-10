@@ -1,6 +1,8 @@
 adminPassword: admin
 service:
   type: ClusterIP
+plugins:
+  - marcusolsson-dynamictext-panel
 persistence:
   enabled: true
   size: 5Gi
