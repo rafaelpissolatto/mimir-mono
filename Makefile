@@ -62,8 +62,7 @@ deploy-prom-operator:
 	tar xzf charts/prometheus-operator/charts/kube-prometheus-stack-*.tgz \
 		-C /tmp/kube-prometheus-stack-crds \
 		--strip-components=4 \
-		--wildcards \
-		'kube-prometheus-stack/charts/crds/crds/crd-*.yaml'
+		kube-prometheus-stack/charts/crds/crds
 	kubectl apply --server-side -f /tmp/kube-prometheus-stack-crds/ 2>&1 || true
 	sleep 5
 	rm -rf /tmp/kube-prometheus-stack-crds
